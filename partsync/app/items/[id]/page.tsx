@@ -139,11 +139,17 @@ async function ItemScreen({ params }: { params: Promise<{ id: string }> }) {
             <Button
               variant="outline"
               className="h-11 px-4"
+              nativeButton={false}
               render={<Link href={itemLabelPath(item.id)} />}
             >
               Print shelf label
             </Button>
-            <Button variant="outline" className="h-11 px-4" render={<Link href="/scan" />}>
+            <Button
+              variant="outline"
+              className="h-11 px-4"
+              nativeButton={false}
+              render={<Link href="/scan" />}
+            >
               Scan a label
             </Button>
             <DeleteItem id={item.id} name={item.name} />

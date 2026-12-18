@@ -325,7 +325,10 @@ export async function checkOutBomAction(
   }
   revalidateStock();
   revalidatePath(`/boms/${bomId}`);
-  for (const itemId of itemIds) revalidatePath(`/items/${itemId}`);
+  for (const itemId of itemIds) {
+    revalidatePath(`/items/${itemId}`);
+    revalidatePath(`/items/${itemId}/take`);
+  }
   return { ok: true, message: `${summary}${extra}` };
 }
 

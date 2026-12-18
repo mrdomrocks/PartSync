@@ -192,13 +192,13 @@ class MainActivity : AppCompatActivity() {
         status.setText(R.string.checking_saved)
         address.setText(saved)
         Thread {
-            val identity = Identity.fetch(saved, 2000, 2000)
+            val reach = Identity.confirm(saved, 5000, 5000)
             runOnUiThread {
                 if (!alive) return@runOnUiThread
                 manual = false
-                if (identity != null) openOrigin(saved)
+                if (reach is Reach.Open) openOrigin(saved)
                 else {
-                    status.setText(R.string.unreachable)
+                    status.setText(if (reach is Reach.Rejected) R.string.not_partsync else R.string.cant_reach_address)
                     startSearch()
                 }
             }
@@ -217,13 +217,16 @@ class MainActivity : AppCompatActivity() {
         status.setText(R.string.checking)
         connectButton.isEnabled = false
         Thread {
-            val identity = Identity.fetch(normalized, 2500, 2500)
+            val reach = Identity.confirm(normalized, 5000, 5000)
             runOnUiThread {
                 if (!alive) return@runOnUiThread
                 connectButton.isEnabled = true
                 manual = false
-                if (identity == null) status.setText(R.string.not_partsync)
-                else openOrigin(normalized)
+                when (reach) {
+                    is Reach.Open -> openOrigin(normalized)
+                    Reach.Rejected -> status.setText(R.string.not_partsync)
+                    Reach.Down -> status.setText(R.string.cant_reach_address)
+                }
             }
         }.start()
     }

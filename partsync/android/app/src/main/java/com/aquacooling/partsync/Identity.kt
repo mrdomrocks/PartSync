@@ -1,11 +1,18 @@
 package com.aquacooling.partsync
 
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
 data class FoundPi(val origin: String, val name: String)
 
 data class PiName(val name: String)
+
+sealed class Reach {
+    data class Open(val name: String) : Reach()
+    data object Rejected : Reach()
+    data object Down : Reach()
+}
 
 object Identity {
     fun read(body: String, marker: String?): PiName? {
@@ -19,6 +26,25 @@ object Identity {
 
     fun fetch(origin: String, connectMs: Int = 800, readMs: Int = 800): PiName? {
         return readApi(origin, connectMs, readMs) ?: readPage(origin, connectMs, readMs)
+    }
+
+    /** A typed address opens when that host answers with a page, even if the newer discovery route is missing. */
+    fun confirm(origin: String, connectMs: Int, readMs: Int): Reach {
+        val connection = open("$origin/", connectMs, readMs)
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..399) return Reach.Rejected
+            val name = try {
+                pageName(readSome(connection))?.name
+            } catch (_: Exception) {
+                null
+            }
+            Reach.Open(name ?: "PartSync")
+        } catch (_: Exception) {
+            Reach.Down
+        } finally {
+            release(connection)
+        }
     }
 
     fun pageName(body: String): PiName? {
@@ -37,7 +63,7 @@ object Identity {
         } catch (_: Exception) {
             null
         } finally {
-            connection.disconnect()
+            release(connection)
         }
     }
 
@@ -49,7 +75,7 @@ object Identity {
         } catch (_: Exception) {
             null
         } finally {
-            connection.disconnect()
+            release(connection)
         }
     }
 
@@ -59,14 +85,35 @@ object Identity {
             readTimeout = readMs
             instanceFollowRedirects = false
             useCaches = false
+            setRequestProperty("Connection", "close")
         }
     }
 
     private fun readSome(connection: HttpURLConnection): String {
-        return connection.inputStream.use { input ->
-            val buffer = ByteArray(16384)
-            val read = input.read(buffer)
-            if (read <= 0) "" else String(buffer, 0, read, Charsets.UTF_8)
+        val output = ByteArrayOutputStream()
+        connection.inputStream.use { input ->
+            val buffer = ByteArray(4096)
+            while (output.size() < 16384) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                output.write(buffer, 0, minOf(read, 16384 - output.size()))
+            }
+        }
+        return output.toString(Charsets.UTF_8.name())
+    }
+
+    private fun release(connection: HttpURLConnection) {
+        try {
+            connection.errorStream?.use { error ->
+                val buffer = ByteArray(2048)
+                while (error.read(buffer) > 0) {
+                    // Drop the error body so the next request is not stuck on this connection.
+                }
+            }
+        } catch (_: Exception) {
+            // Already closed.
+        } finally {
+            connection.disconnect()
         }
     }
 

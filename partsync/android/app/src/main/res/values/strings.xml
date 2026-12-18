@@ -13,8 +13,9 @@
     <string name="checking">Checking that address.</string>
     <string name="checking_saved">Checking the last PartSync.</string>
     <string name="bad_address">Enter the Pi address, such as 192.168.1.20.</string>
-    <string name="not_partsync">That address didn\'t answer as PartSync. Check the Pi is running, and the address.</string>
+    <string name="not_partsync">That address answered, but not with the PartSync page. Check the address and that the Pi is running.</string>
     <string name="unreachable">Can\'t reach PartSync on this Wi-Fi.</string>
+    <string name="cant_reach_address">Can\'t reach that address from this phone. Use the same network as the Pi, then try the address again.</string>
     <string name="leave_title">Leave this PartSync?</string>
     <string name="leave_message">You can look for the Pi again, or type a different address.</string>
     <string name="stay">Stay</string>

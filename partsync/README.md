@@ -79,6 +79,37 @@ sudo systemctl enable --now partsync
 
 The database is `data/partsync.db`. Back it up with `npm run backup`, or stop the service and copy `data/partsync.db` together with the `-wal` and `-shm` files beside it.
 
+## Android
+
+The phone app is a window onto the Pi. Stock stays on the Pi. The phone and the Pi have to be on the same Wi-Fi.
+
+Copy `android/PartSync.apk` onto the phone and open it. Android asks you to allow install from that source. The first launch looks for PartSync on the Wi-Fi. Tap the one you want. If nothing is listed, type the address you already use in a browser, such as `192.168.1.20` or `http://10.175.19.87:4747`.
+
+That address is remembered. Press Back on the board when you want a different Pi.
+
+The phone has to be able to open that address itself. If the phone’s browser cannot load it, the app cannot either: the phone is not on a network that reaches the Pi.
+
+Scan opens the phone camera. Allow the camera when Android asks. A shelf label opens that item.
+
+Raspberry Pi OS can also announce the app, which is how the phone finds it on a large network:
+
+```bash
+sudo apt install -y avahi-daemon
+sudo cp deploy/avahi/partsync.service /etc/avahi/services/partsync.service
+```
+
+Without that announcement, the phone still tries each address on a normal home Wi-Fi.
+
+To build the apk yourself, open the `android` folder in Android Studio and use Build APK, or from `android/` with JDK 17 and the Android SDK:
+
+```bash
+./gradlew assembleDebug
+```
+
+On Windows, run `gradlew.bat assembleDebug` from that folder instead.
+
+The apk is `android/app/build/outputs/apk/debug/app-debug.apk`.
+
 ## On the network
 
 There is no login. Anyone who can open the address can change counts and the mail settings. Keep it on the workshop network. Don’t forward port 4747 to the internet.

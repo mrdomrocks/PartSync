@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 # Change this user, and WorkingDirectory, to wherever you installed PartSync.
+# Optional: deploy/avahi/partsync.service lets the Android app find this Pi.
 User=pi
 WorkingDirectory=/home/pi/partsync
 Environment=NODE_ENV=production

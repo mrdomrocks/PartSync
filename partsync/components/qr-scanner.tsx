@@ -10,6 +10,18 @@ import { parseScannedItem } from "@/lib/labels";
 const insecureCopy =
   "The camera stays off on a plain network address. Use the phone’s own camera on the printed label, or open this page on this machine.";
 
+const shellCopy = "Opens the camera. A PartSync code opens that item.";
+
+type PartSyncNative = {
+  startScan?: () => void;
+};
+
+function readNative(): PartSyncNative | null {
+  const native = (window as Window & { PartSyncNative?: PartSyncNative }).PartSyncNative;
+  if (!native || typeof native.startScan !== "function") return null;
+  return native;
+}
+
 function subscribe() {
   return () => {};
 }
@@ -25,6 +37,8 @@ export function QrScanner() {
   );
   const [message, setMessage] = useState("Looking for a PartSync label.");
   const [pasted, setPasted] = useState("");
+  const [shell, setShell] = useState<boolean | null>(null);
+  const startedScan = useRef(false);
 
   function openCode(raw: string) {
     if (handled.current) return;
@@ -38,7 +52,19 @@ export function QrScanner() {
   }
 
   useEffect(() => {
-    if (secure !== true) return;
+    const native = readNative();
+    if (!native) {
+      setShell(false);
+      return;
+    }
+    setShell(true);
+    if (startedScan.current) return;
+    startedScan.current = true;
+    native.startScan?.();
+  }, []);
+
+  useEffect(() => {
+    if (secure !== true || shell !== false) return;
     const video = videoRef.current;
     if (!video) return;
 
@@ -87,11 +113,16 @@ export function QrScanner() {
       stopped = true;
       controls?.stop();
     };
-  }, [router, secure]);
+  }, [router, secure, shell]);
 
   return (
     <div className="max-w-lg space-y-4">
-      {secure === true ? (
+      {shell === true ? (
+        <Button type="button" className="h-11 px-4" onClick={() => readNative()?.startScan?.()}>
+          Scan a label
+        </Button>
+      ) : null}
+      {secure === true && shell !== true ? (
         <video
           ref={videoRef}
           className="aspect-square w-full rounded-xl bg-black object-cover"
@@ -101,7 +132,7 @@ export function QrScanner() {
         />
       ) : null}
       <p className="text-sm leading-6 text-muted-foreground" role="status">
-        {secure === false ? insecureCopy : message}
+        {shell === true ? shellCopy : shell === false && secure === false ? insecureCopy : message}
       </p>
       <form
         className="space-y-3"

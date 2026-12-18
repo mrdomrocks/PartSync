@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Source_Sans_3 } from "next/font/google";
 import { Suspense } from "react";
 import { HostLine } from "@/components/host-line";
@@ -19,6 +19,12 @@ export const metadata: Metadata = {
   },
   description:
     "Shelf counts, a ledger of what left, and an email when stock is low and needs ordering.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0c4bdd",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
